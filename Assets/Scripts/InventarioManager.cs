@@ -43,7 +43,9 @@ public class InventarioManager : MonoBehaviour
             tienePanoDesmayador = true;
 
             Debug.Log("¡COMBINACIÓN AUTOMÁTICA! Has obtenido el Paño Desmayador.");
-            ActualizarUI("¡Obtuviste el Paño Desmayador!");
+
+            // Cambiamos el texto al nuevo objetivo de la misión:
+            ActualizarUI("Objetivo: Desmalla al guardia sin que te vea");
         }
         else if (tieneBotella && !tienePanoDesmayador)
         {
