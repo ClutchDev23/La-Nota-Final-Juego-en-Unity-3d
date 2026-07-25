@@ -3,33 +3,16 @@ using UnityEngine;
 public class PlayerCrafting : MonoBehaviour
 {
     public InventarioManager inventario;
-    private GameObject objetoCercano = null;
-
-    void Update()
-    {
-        if (objetoCercano != null && Input.GetKeyDown(KeyCode.E))
-        {
-            RecogerObjeto();
-        }
-    }
 
     private void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Botella") || other.CompareTag("Trapo"))
         {
-            objetoCercano = other.gameObject;
+            RecogerObjeto(other.gameObject);
         }
     }
 
-    private void OnTriggerExit(Collider other)
-    {
-        if (other.gameObject == objetoCercano)
-        {
-            objetoCercano = null;
-        }
-    }
-
-    void RecogerObjeto()
+    void RecogerObjeto(GameObject objeto)
     {
         if (inventario == null)
         {
@@ -37,16 +20,15 @@ public class PlayerCrafting : MonoBehaviour
             return;
         }
 
-        if (objetoCercano.CompareTag("Botella"))
+        if (objeto.CompareTag("Botella"))
         {
             inventario.AgregarBotella();
         }
-        else if (objetoCercano.CompareTag("Trapo"))
+        else if (objeto.CompareTag("Trapo"))
         {
             inventario.AgregarTrapo();
         }
 
-        Destroy(objetoCercano);
-        objetoCercano = null;
+        Destroy(objeto);
     }
 }

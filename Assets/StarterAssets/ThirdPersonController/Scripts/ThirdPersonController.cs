@@ -126,9 +126,38 @@ namespace StarterAssets
         private void Awake()
         {
             // get a reference to our main camera
-            if (_mainCamera == null)
+            FindMainCamera();
+        }
+
+        private void FindMainCamera()
+        {
+            if (_mainCamera == null || !_mainCamera.activeInHierarchy)
             {
-                _mainCamera = GameObject.FindGameObjectWithTag("MainCamera");
+                if (Camera.main != null)
+                {
+                    _mainCamera = Camera.main.gameObject;
+                }
+                else
+                {
+                    GameObject[] cameras = GameObject.FindGameObjectsWithTag("MainCamera");
+                    foreach (var cam in cameras)
+                    {
+                        if (cam.activeInHierarchy)
+                        {
+                            _mainCamera = cam;
+                            break;
+                        }
+                    }
+
+                    if (_mainCamera == null)
+                    {
+                        Camera anyCam = FindObjectOfType<Camera>();
+                        if (anyCam != null)
+                        {
+                            _mainCamera = anyCam.gameObject;
+                        }
+                    }
+                }
             }
         }
 
@@ -255,8 +284,9 @@ namespace StarterAssets
             // if there is a move input rotate player when the player is moving
             if (_input.move != Vector2.zero)
             {
-                _targetRotation = Mathf.Atan2(inputDirection.x, inputDirection.z) * Mathf.Rad2Deg +
-                                  _mainCamera.transform.eulerAngles.y;
+                FindMainCamera();
+                float cameraYaw = _mainCamera != null ? _mainCamera.transform.eulerAngles.y : transform.eulerAngles.y;
+                _targetRotation = Mathf.Atan2(inputDirection.x, inputDirection.z) * Mathf.Rad2Deg + cameraYaw;
                 float rotation = Mathf.SmoothDampAngle(transform.eulerAngles.y, _targetRotation, ref _rotationVelocity,
                     RotationSmoothTime);
 
