@@ -20,6 +20,9 @@ public class GuardiaAI : MonoBehaviour
     public float distanciaTakedown = 3.0f; // Qué tan cerca debes estar para apretar T
     public bool estaDesmayado = false;
 
+    [Header("Interfaz / Game Over")]
+    public GameObject pantallaGameOver; // Panel de "TE NOQUEARON"
+
     private Transform destinoActual;
     private Animator anim;
 
@@ -35,31 +38,40 @@ public class GuardiaAI : MonoBehaviour
 
     void Update()
     {
-        // Si ya se desmayó, no hace nada más
+        // Si ya se desmayó, cancelamos todo el comportamiento
         if (estaDesmayado) return;
 
-        // Revisa si presionas la T cerca de él
+        // Revisa si presionas la T cerca de él para desmayarlo
         ComprobarTakedown();
 
-        // 1. Animación de caminar
-        if (anim != null)
-        {
-            anim.SetBool("estaCaminando", true);
-        }
-
-        // 2. Determinar objetivo (Jugador o Patrulla)
         Vector3 posicionObjetivo;
-        float velocidadActual = velocidad;
+        float velocidadActual;
 
+        // --- SISTEMA DE DETECCIÓN Y MOVIMIENTO ---
         if (PuedeVerAlJugador())
         {
+            // MODO PERSECUCIÓN (VIO AL JUGADOR)
             posicionObjetivo = new Vector3(jugador.position.x, transform.position.y, jugador.position.z);
             velocidadActual = velocidadPersecucion;
+
+            // Transición a animación de Correr
+            ActualizarAnimaciones(estaCaminando: false, estaCorriendo: true);
         }
         else
         {
-            if (destinoActual == null) return;
+            // MODO PATRULLA / IDLE
+            if (destinoActual == null)
+            {
+                // Si no tiene puntos de patrulla asignados (como el Profe parado fuera del salón), se queda en IDLE
+                ActualizarAnimaciones(estaCaminando: false, estaCorriendo: false);
+                return;
+            }
+
             posicionObjetivo = new Vector3(destinoActual.position.x, transform.position.y, destinoActual.position.z);
+            velocidadActual = velocidad;
+
+            // Animación de Caminar mientras patrulla
+            ActualizarAnimaciones(estaCaminando: true, estaCorriendo: false);
 
             if (Vector3.Distance(transform.position, posicionObjetivo) <= margenLlegada)
             {
@@ -67,10 +79,10 @@ public class GuardiaAI : MonoBehaviour
             }
         }
 
-        // 3. Moverse hacia el objetivo
+        // Moverse hacia el objetivo
         transform.position = Vector3.MoveTowards(transform.position, posicionObjetivo, velocidadActual * Time.deltaTime);
 
-        // 4. Rotar hacia la dirección del movimiento
+        // Rotar hacia la dirección del movimiento
         Vector3 direccion = (posicionObjetivo - transform.position).normalized;
         if (direccion != Vector3.zero)
         {
@@ -79,13 +91,24 @@ public class GuardiaAI : MonoBehaviour
         }
     }
 
+    // Método auxiliar para controlar las animaciones de manera limpia
+    void ActualizarAnimaciones(bool estaCaminando, bool estaCorriendo)
+    {
+        if (anim == null) return;
+
+        // Si usas el parámetro "estaCaminando" para patrullas normales
+        anim.SetBool("estaCaminando", estaCaminando);
+
+        // Parámetro para activar la animación de CORRER (Profesor / Persecución)
+        anim.SetBool("EstaCorriendo", estaCorriendo);
+    }
+
     void ComprobarTakedown()
     {
         if (jugador == null) return;
 
         float distancia = Vector3.Distance(transform.position, jugador.position);
 
-        // Si estás cerca del guardia y presionas la T
         if (distancia <= distanciaTakedown && Input.GetKeyDown(KeyCode.T))
         {
             DesmayarGuardia();
@@ -98,18 +121,18 @@ public class GuardiaAI : MonoBehaviour
 
         if (anim != null)
         {
-            anim.SetBool("estaCaminando", false);
-            anim.SetTrigger("desmayar"); // ¡AQUÍ ACTIVA LA ANIMACIÓN QUE CONFIGURASTE!
+            ActualizarAnimaciones(false, false);
+            anim.SetTrigger("desmayar");
         }
 
-        // Desactiva el collider para que no choques con su cuerpo invisible en el piso
+        // Desactiva el collider para no chocar con el personaje en el suelo
         CapsuleCollider col = GetComponent<CapsuleCollider>();
         if (col != null)
         {
             col.enabled = false;
         }
 
-        Debug.Log("¡Guardia desmayado!");
+        Debug.Log("¡Enemigo desmayado!");
     }
 
     bool PuedeVerAlJugador()
@@ -130,12 +153,9 @@ public class GuardiaAI : MonoBehaviour
 
         return false;
     }
-    // Detecta colisiones físicas
+
     private void OnCollisionEnter(Collision collision)
     {
-        // Esto escribirá en la consola CUALQUIER objeto con el que choque el guardia
-        Debug.Log("El guardia chocó con: " + collision.gameObject.name + " | Tag: " + collision.gameObject.tag);
-
         if (!estaDesmayado && collision.gameObject.CompareTag("Player"))
         {
             AtraparJugador();
@@ -144,8 +164,6 @@ public class GuardiaAI : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        Debug.Log("El guardia atravesó el Trigger de: " + other.gameObject.name + " | Tag: " + other.gameObject.tag);
-
         if (!estaDesmayado && other.CompareTag("Player"))
         {
             AtraparJugador();
@@ -154,20 +172,17 @@ public class GuardiaAI : MonoBehaviour
 
     void AtraparJugador()
     {
-        Debug.Log("¡SE ACTIVÓ ATRAPAR JUGADOR!");
+        Debug.Log("¡TE ATRAPARON!");
 
-        if (anim != null)
+        if (pantallaGameOver != null)
         {
-            anim.SetTrigger("atacar");
+            pantallaGameOver.SetActive(true);
+            Time.timeScale = 0f;
         }
 
         if (GameManager.instance != null)
         {
             GameManager.instance.Derrota();
-        }
-        else
-        {
-            Debug.LogError("¡ERROR! GameManager.instance es NULL. Revisa tu objeto GameManager en la escena.");
         }
     }
 }
